@@ -14,7 +14,7 @@
   const OFF_ATTR = 'data-wab-off';
   const CURTAIN_ATTR = 'data-wab-curtain';
   const VERSION_ATTR = 'data-wab-v';
-  const CSS_VERSION = '2'; // must match the generation in blur.css
+  const CSS_VERSION = '3'; // must match the generation in blur.css
   const TAKEOVER = 'wab-takeover';
   // Used when settings cannot be read: blur every category rather than guess.
   const FAIL_CLOSED = { ...DEFAULTS, names: true, avatars: true, composer: true };
@@ -26,7 +26,8 @@
   let offValue = null; // null until the first apply(): blur.css fails closed
   let lastActivity = Date.now();
   let idleTimer = 0;
-  let idle = false;
+  // Adopt an idle cover left up by the copy of this script we are replacing.
+  let idle = root.getAttribute(CURTAIN_ATTR) === 'idle';
   let unfocused = false;
   let listening = false;
   let retired = false;

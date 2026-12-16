@@ -63,10 +63,11 @@ Change the shortcut at `chrome://extensions/shortcuts`.
   the content script only sets three attributes and two CSS variables on the
   page's `<html>` element.
 - Permissions: `storage` for your settings, and `scripting` to load the
-  extension's own files into WhatsApp tabs that were already open when it was
-  installed or updated.
-- With a "Hide everything" option on, it listens for pointer, key and focus
-  events to time the cover. It records when they happen, not what they contain.
+  extension's own files into WhatsApp tabs that are already open when it starts
+  (install, update, re-enable, browser start, site access granted).
+- With a "Hide everything" option on, it listens for pointer, wheel, key and
+  focus events to time the cover. Of what they carry it only checks whether a
+  key press is a bare modifier (Shift, Ctrl, Alt); nothing is stored or sent.
 - Stored settings are validated and clamped before use.
 
 ## Limits

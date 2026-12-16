@@ -25,7 +25,7 @@
  * copy whose generation no longer matches switches itself off here. Bump the
  * number below and CSS_VERSION in content.js together whenever rules change.
  */
-:root:not([data-wab-off~="all"], [data-wab-v]:not([data-wab-v="2"])) {
+:root:not([data-wab-off~="all"], [data-wab-v]:not([data-wab-v="3"])) {
   --wab-b: var(--wab-radius, 8px);
   --wab-d: 0s;
 
@@ -161,6 +161,10 @@
       /* one message: only the bubble itself, never the empty space beside it */
       [data-testid="msg-container"],
       #main [role="row"] .copyable-text,
+      /* row text outside a bubble (system notices, date separators) reveals itself */
+      #main [role="row"] span[dir],
+      /* media under a sibling overlay (play button) reveals from its own wrapper */
+      #main [role="row"] :has(> :is(img, video, canvas, [style*="background-image"])),
       [data-testid="group-chat-profile-picture"],
       [data-testid="conversation-subheader"],
       /* one chat-list / search / picker row */
