@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>WA Blur</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>WA Blur</h1>
+      <label class="switch master">
+        <span class="sr-only">Blur WhatsApp Web</span>
+        <input type="checkbox" role="switch" data-key="enabled" />
+        <i aria-hidden="true"></i>
+      </label>
+    </header>
+
+    <section id="access" hidden>
+      <p>WA Blur is not allowed to run on web.whatsapp.com. Allow it, then reload the WhatsApp Web tab if it stays unblurred.</p>
+      <button type="button" id="grant">Allow on WhatsApp Web</button>
+    </section>
+
+    <main id="options">
+      <fieldset>
+        <legend>Blur</legend>
+        <label class="row"><span>Messages</span><input type="checkbox" role="switch" data-key="messages" /><i aria-hidden="true"></i></label>
+        <label class="row"><span>Photos, videos &amp; stickers</span><input type="checkbox" role="switch" data-key="media" /><i aria-hidden="true"></i></label>
+        <label class="row"><span>Chat list previews</span><input type="checkbox" role="switch" data-key="previews" /><i aria-hidden="true"></i></label>
+        <label class="row"><span>Names</span><input type="checkbox" role="switch" data-key="names" /><i aria-hidden="true"></i></label>
+        <label class="row"><span>Profile pictures</span><input type="checkbox" role="switch" data-key="avatars" /><i aria-hidden="true"></i></label>
+        <label class="row"><span>Text you are typing</span><input type="checkbox" role="switch" data-key="composer" /><i aria-hidden="true"></i></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Strength</legend>
+        <label class="range" for="radius">
+          <span>Blur amount</span>
+          <output for="radius" data-out="radius"></output>
+          <input id="radius" type="range" min="2" max="24" step="1" data-key="radius" />
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Reveal</legend>
+        <label class="row"><span>Reveal on hover</span><input type="checkbox" role="switch" data-key="hover" /><i aria-hidden="true"></i></label>
+        <label class="range" for="hoverDelay" data-needs="hover">
+          <span>Hover delay</span>
+          <output for="hoverDelay" data-out="hoverDelay"></output>
+          <input id="hoverDelay" type="range" min="0" max="1500" step="50" data-key="hoverDelay" />
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Hide everything</legend>
+        <label class="row">
+          <span>When idle</span>
+          <select data-key="idleSeconds">
+            <option value="0">Never</option>
+            <option value="15">After 15 seconds</option>
+            <option value="30">After 30 seconds</option>
+            <option value="60">After 1 minute</option>
+            <option value="300">After 5 minutes</option>
+            <option value="900">After 15 minutes</option>
+          </select>
+        </label>
+        <label class="row"><span>When the window loses focus</span><input type="checkbox" role="switch" data-key="blurOnUnfocus" /><i aria-hidden="true"></i></label>
+      </fieldset>
+    </main>
+
+    <footer>
+      <span id="shortcut"></span>
+      <button type="button" id="reset">Reset</button>
+    </footer>
+
+    <script src="defaults.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

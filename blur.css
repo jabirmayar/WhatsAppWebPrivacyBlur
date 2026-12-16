@@ -1,0 +1,227 @@
+/*
+ * WA Blur — all blurring happens here; no script touches the chat DOM.
+ *
+ * State lives on <html>:
+ *   data-wab-off      space-separated list of what is switched OFF:
+ *                     all | messages | media | previews | names | avatars | composer | hover
+ *   data-wab-v        stylesheet generation (see the note above the rules)
+ *   data-wab-curtain  present while the whole app is hidden (idle / unfocus)
+ *   --wab-radius      blur radius, --wab-delay  hover-reveal delay
+ *
+ * Fail closed: until content.js has written data-wab-off, every category is
+ * blurred, so nothing is readable while WhatsApp loads.
+ *
+ * How reveal works: every blurred leaf uses blur(var(--wab-b)). Hovering a row
+ * sets --wab-b to 0 on that row, and its leaves inherit it. No leaf selector
+ * is ever repeated for the hover state.
+ *
+ * Selectors pair WhatsApp's data-testid hooks with structural fallbacks
+ * (#main, #pane-side, roles, dir, src host) and avoid obfuscated class names.
+ */
+
+/*
+ * data-wab-v is the stylesheet generation, written by content.js. Chrome keeps
+ * an old copy of this file in open tabs after the extension is updated; a
+ * copy whose generation no longer matches switches itself off here. Bump the
+ * number below and CSS_VERSION in content.js together whenever rules change.
+ */
+:root:not([data-wab-off~="all"], [data-wab-v]:not([data-wab-v="2"])) {
+  --wab-b: var(--wab-radius, 8px);
+  --wab-d: 0s;
+
+  /* ---------- Messages: text inside the open conversation ---------- */
+  &:not([data-wab-off~="messages"]) {
+    :is(#main [role="row"], [data-testid="msg-container"], .message-in, .message-out)
+      :is(
+        span[dir],
+        .selectable-text,
+        [data-testid~="selectable-text"],
+        [data-testid="quoted-message"],
+        [data-testid="link-preview-title"],
+        [data-testid="link-description"],
+        [data-testid="url-element"],
+        [data-testid*="document"] [dir],
+        [data-testid*="vcard"] [dir],
+        [data-testid*="contact-card"] [dir]
+      ):not(
+        [data-testid="author"],
+        [data-testid="author"] *,
+        [data-testid="msg-meta"],
+        [data-testid="msg-meta"] *
+      ),
+    /* reply bar above the composer */
+    #main footer
+      :is([data-testid="quoted-message"], span[dir]):not(
+        [contenteditable="true"] *,
+        [data-testid="author"],
+        [data-testid="author"] *
+      ),
+    [data-testid="conversation-subheader"],
+    [data-testid="status-caption-text"] {
+      filter: blur(var(--wab-b)) !important;
+      transition: filter 0.1s linear var(--wab-d) !important;
+    }
+  }
+
+  /* ---------- Media: photos, videos, GIFs, stickers, thumbnails ---------- */
+  &:not([data-wab-off~="media"]) {
+    :is(#main [role="row"], [data-testid="msg-container"], .message-in, .message-out)
+      :is(
+        img:not(.emoji, [data-plain-text], [src*="pps.whatsapp.net"]),
+        video,
+        canvas,
+        [style*="background-image"],
+        [data-testid*="sticker"] svg
+      ):not([data-testid="group-chat-profile-picture"] *),
+    :is(
+        [data-testid="media-viewer-modal"],
+        [data-testid="status-player-uie"],
+        [data-testid="status-row-cell"],
+        [data-testid="move_resize_component"],
+        [data-testid*="media-gallery"],
+        [data-testid*="media-hub"],
+        [data-testid="link-gallery-msg"]
+      )
+      :is(
+        img:not(.emoji, [data-plain-text], [src*="pps.whatsapp.net"]),
+        video,
+        canvas,
+        [style*="background-image"]
+      ),
+    [data-testid="status-row-cell"] [data-testid="status-thumbnail"] svg image,
+    /* fallback for full-size media outside a message row; avatar zones belong to Profile pictures */
+    :is(img, video)[src^="blob:"]:not(
+        .emoji,
+        [data-plain-text],
+        #expressions-panel-container *,
+        #pane-side *,
+        #main header *,
+        [role="dialog"] [role="listitem"] *
+      ) {
+      filter: blur(calc(var(--wab-b) * 2.5)) !important;
+      transition: filter 0.1s linear var(--wab-d) !important;
+    }
+  }
+
+  /* ---------- Chat list: last-message preview ---------- */
+  &:not([data-wab-off~="previews"]) {
+    /* the same row layout shows a time or call type, not a message, on these surfaces */
+    [data-testid="cell-frame-secondary"]
+      > :first-child:not(
+        [role="gridcell"],
+        :is(
+            [data-testid="status-row-cell"],
+            [data-testid="media-viewer-modal"],
+            [data-testid="status-player-uie"],
+            [data-testid="calls-drawer"]
+          )
+          *
+      ),
+    #pane-side [role="gridcell"] + div:not([data-testid="cell-frame-secondary"]) > :first-child:not([role="gridcell"]) {
+      filter: blur(var(--wab-b)) !important;
+      transition: filter 0.1s linear var(--wab-d) !important;
+    }
+  }
+
+  /* ---------- Names: chat titles, conversation header, group senders ---------- */
+  &:not([data-wab-off~="names"]) {
+    [data-testid="cell-frame-title"]:not([data-testid^="chatlist-panel-archive"] *),
+    #pane-side span[dir="auto"][title]:not([data-testid="cell-frame-title"] *),
+    #main header :is(span[dir="auto"], span[title]:not([data-icon]), [data-testid="chat-subtitle"]),
+    [data-testid="author"],
+    [data-testid="status-player-contact-name"],
+    [data-testid="chat-info-drawer"] :is(span.selectable-text, [data-testid~="contact-info-subtitle"]) {
+      filter: blur(var(--wab-b)) !important;
+      transition: filter 0.1s linear var(--wab-d) !important;
+    }
+  }
+
+  /* ---------- Profile pictures ---------- */
+  &:not([data-wab-off~="avatars"]) {
+    img[src*="pps.whatsapp.net"],
+    [data-testid="group-chat-profile-picture"],
+    :is(#pane-side, #main header, [role="dialog"] [role="listitem"], [data-testid="chat-info-drawer"])
+      :is(img:not(.emoji, [data-plain-text], [src*="pps.whatsapp.net"]), svg image, svg foreignObject) {
+      filter: blur(var(--wab-b)) !important;
+      transition: filter 0.1s linear var(--wab-d) !important;
+    }
+  }
+
+  /* ---------- Composer: the text you are typing ---------- */
+  &:not([data-wab-off~="composer"]) {
+    #main footer [contenteditable="true"],
+    [data-testid="media-caption-input-container"] [contenteditable="true"] {
+      filter: blur(var(--wab-b)) !important;
+      transition: filter 0.1s linear var(--wab-d) !important;
+    }
+  }
+
+  /* ---------- Reveal on hover ---------- */
+  &:not([data-wab-off~="hover"]) :is(
+      /* one message: only the bubble itself, never the empty space beside it */
+      [data-testid="msg-container"],
+      #main [role="row"] .copyable-text,
+      [data-testid="group-chat-profile-picture"],
+      [data-testid="conversation-subheader"],
+      /* one chat-list / search / picker row */
+      #pane-side [role="row"],
+      [role="listitem"]:not(#main *),
+      [data-testid="cell-frame-container"]:not(#main [role="row"] *),
+      /* conversation header and composer */
+      #main header,
+      #main footer,
+      [data-testid="media-caption-input-container"],
+      /* stand-alone items reveal themselves */
+      [data-testid="move_resize_component"],
+      /* full-screen viewers: the media's own wrapper, so an overlay above the media still reveals it */
+      :is([data-testid="media-viewer-modal"], [data-testid="status-player-uie"]) :has(> :is(img, video, canvas)),
+      img,
+      svg,
+      video,
+      canvas,
+      [style*="background-image"],
+      [data-testid="status-caption-text"],
+      [data-testid="status-player-contact-name"],
+      [data-testid="chat-info-drawer"] :is(span.selectable-text, [data-testid~="contact-info-subtitle"])
+    ):hover {
+    --wab-b: 0px;
+    --wab-d: var(--wab-delay, 150ms);
+  }
+
+  /* With hover-reveal off, also stop native title tooltips from leaking text. */
+  &[data-wab-off~="hover"] :is(#pane-side, #main header, [data-testid="cell-frame-container"]) span[title]:not([data-icon]) {
+    pointer-events: none !important;
+  }
+
+  /* ...and stop links in blurred messages from showing their URL in the status bar. */
+  &[data-wab-off~="hover"]:not([data-wab-off~="messages"])
+    :is(#main [role="row"], [data-testid="msg-container"])
+    :is(a[href], span[title]) {
+    pointer-events: none !important;
+  }
+
+  /* ---------- Privacy curtain: hide the whole app ---------- */
+  &[data-wab-curtain]::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: grid;
+    place-items: center;
+    background: rgb(128 128 128 / 0.25);
+    backdrop-filter: blur(32px);
+    color: #fff;
+    font: 600 15px/1.4 system-ui, sans-serif;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  }
+
+  &[data-wab-curtain="idle"]::after {
+    content: "Hidden by WA Blur — click or press a key";
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    &[data-wab-curtain]::after {
+      background: #1f2c34;
+    }
+  }
+}
